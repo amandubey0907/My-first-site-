@@ -99,10 +99,10 @@ function getGitMetadata() {
     const commitCount = parseInt(execSync('git rev-list --count HEAD', { encoding: 'utf8' }).trim(), 10) || 0;
     const latestCommitMsg = execSync('git log -1 --pretty=format:%s', { encoding: 'utf8' }).trim();
     const latestCommitHash = execSync('git log -1 --pretty=format:%h', { encoding: 'utf8' }).trim();
-    const rawLogs = execSync('git log -n 15 --pretty=format:%h^^%an^^%ar^^%s', { encoding: 'utf8' }).trim();
+    const rawLogs = execSync('git log -n 15 --pretty=format:%h###%an###%ar###%s', { encoding: 'utf8' }).trim();
 
     const commits = rawLogs ? rawLogs.split('\n').filter(Boolean).map(line => {
-      const parts = line.split('^^');
+      const parts = line.split('###');
       return {
         hash: parts[0] || '',
         author: parts[1] || 'Aman Dwivedi',
