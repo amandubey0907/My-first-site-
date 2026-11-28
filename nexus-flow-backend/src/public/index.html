@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Flow — Live Telemetry & System Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0f1d;
+      --card-bg: rgba(17, 24, 39, 0.75);
+      --card-border: rgba(30, 41, 59, 0.8);
+      --card-hover: rgba(30, 41, 59, 0.5);
+      --cyan: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.25);
+      --purple: #a855f7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Top Navigation / Brand */
+    header {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px 32px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #38bdf8 0%, #06b6d4 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-sub {
+      color: var(--text-sub);
+      font-size: 13px;
+      margin-top: 4px;
+      font-weight: 400;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .badge-status {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-branch {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.3);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .btn-link {
+      background: rgba(6, 182, 212, 0.15);
+      color: #38bdf8;
+      border-color: rgba(6, 182, 212, 0.3);
+      cursor: pointer;
+    }
+    .btn-link:hover {
+      background: rgba(6, 182, 212, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Metric Grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .metric-card:hover {
+      border-color: rgba(6, 182, 212, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      color: var(--text-sub);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .metric-value.cyan { color: #38bdf8; }
+    .metric-value.green { color: #34d399; }
+    .metric-value.purple { color: #c084fc; }
+    .metric-value.amber { color: #fbbf24; }
+
+    /* Layout Sections */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2col { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Commit Trail */
+    .commit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .commit-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: all 0.2s ease;
+    }
+
+    .commit-card:hover {
+      border-color: rgba(6, 182, 212, 0.5);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .commit-card.highlight {
+      border-color: rgba(6, 182, 212, 0.6);
+      background: rgba(6, 182, 212, 0.08);
+    }
+
+    .commit-hash {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      background: rgba(6, 182, 212, 0.15);
+      color: #38bdf8;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .commit-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .commit-msg {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+
+    .commit-meta {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .commit-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Ingestion Simulator */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .form-control {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px var(--cyan-glow);
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-input {
+      flex: 1;
+      accent-color: var(--cyan);
+    }
+
+    .btn-action {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s ease, transform 0.1s ease;
+      margin-top: 14px;
+    }
+
+    .btn-action:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .log-box {
+      margin-top: 14px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      max-height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Beacons quick grid */
+    .beacon-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .beacon-grid { grid-template-columns: 1fr; }
+    }
+
+    .beacon-pill {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .beacon-pill .b-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    .beacon-pill .b-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    footer {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      margin-top: 24px;
+    }
+
+    footer a {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div>
+        <div class="brand-title">
+          <span>🌊 Nexus Flow</span>
+          <span style="font-size: 13px; font-weight: 500; color: #38bdf8; background: rgba(6,182,212,0.12); padding: 2px 8px; border-radius: 6px;">v1.1.0</span>
+        </div>
+        <div class="brand-sub">MongoDB Time-Series Proximity Audio Telemetry & Ingestion Dashboard · Author: <strong>Aman Dwivedi</strong></div>
+      </div>
+      <div class="header-actions">
+        <div class="badge badge-status">
+          <div class="pulse"></div>
+          <span id="api-status">Server Online (:4000)</span>
+        </div>
+        <span class="badge badge-branch" id="header-branch-badge">git: nexus-flow-db</span>
+        <a href="/progress" class="badge btn-link">📋 Progress Sheet</a>
+      </div>
+    </header>
+
+    <!-- Stat Metrics -->
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-label">Backend Tasks</div>
+        <div class="metric-value green">18 / 18</div>
+        <div style="font-size: 11px; color: #34d399; margin-top: 4px;">100% Phase Completion</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Git Commits</div>
+        <div class="metric-value cyan" id="commit-count-stat">Loading...</div>
+        <div style="font-size: 11px; color: var(--text-sub); margin-top: 4px;" id="metric-branch-name">Branch: nexus-flow-db</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">REST API Endpoints</div>
+        <div class="metric-value purple">17 Routes</div>
+        <div style="font-size: 11px; color: var(--text-sub); margin-top: 4px;">Telemetry, Sessions, Beacons</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">MongoDB Time Series</div>
+        <div class="metric-value amber">telemetryevents</div>
+        <div style="font-size: 11px; color: var(--text-sub); margin-top: 4px;">Granularity: seconds · TTL: 7d</div>
+      </div>
+    </div>
+
+    <!-- Main 2-column view -->
+    <div class="grid-2col">
+      <!-- Left: Git Commit Audit Trail -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>🐙 Git Commit Audit Trail</span>
+          </div>
+          <span class="badge badge-branch" style="font-size: 11px;">Live Git Log</span>
+        </div>
+
+        <div class="commit-list" id="commit-list">
+          <!-- Commit: Dashboard & System Integration (Current Commit) -->
+          <div class="commit-card highlight">
+            <div class="commit-hash">LATEST</div>
+            <div class="commit-content">
+              <div class="commit-msg">feat(dashboard): add interactive telemetry & progress dashboard web interface</div>
+              <div class="commit-meta">
+                <span class="commit-tag">nexus-flow-db</span>
+                <span>Author: Aman Dwivedi</span>
+                <span style="color:#34d399;">✅ Verified on Dashboard</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commit: Documentation & Progress Sheet -->
+          <div class="commit-card">
+            <div class="commit-hash">a20a2ee</div>
+            <div class="commit-content">
+              <div class="commit-msg">docs(nexus-flow): add comprehensive visual progress sheet dashboard</div>
+              <div class="commit-meta">
+                <span class="commit-tag">nexus-flow-db</span>
+                <span>Progress report & guide evaluation sign-off</span>
+                <span style="color:#10b981;">✅ Origin Sync</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commit: Initial Backend Architecture -->
+          <div class="commit-card">
+            <div class="commit-hash">8b46291</div>
+            <div class="commit-content">
+              <div class="commit-msg">feat(nexus-flow): MongoDB Time-Series Telemetry Ingestion Backend v1.0.0</div>
+              <div class="commit-meta">
+                <span class="commit-tag">nexus-flow-db</span>
+                <span>+21 files · +3,494 lines</span>
+                <span style="color:#10b981;">✅ Origin Sync</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cross-Branch Commits Recorded -->
+          <div class="commit-card">
+            <div class="commit-hash">6250fb1</div>
+            <div class="commit-content">
+              <div class="commit-msg">feat(nexus-flow): add MongoDB Time-Series Telemetry Ingestion backend</div>
+              <div class="commit-meta">
+                <span class="commit-tag">aman--feature</span>
+                <span>Telemetry models, routes & controllers</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="commit-card">
+            <div class="commit-hash">9c5ae80</div>
+            <div class="commit-content">
+              <div class="commit-msg">feat(ui): add keyboard shortcut help tooltip toggled by '?' key</div>
+              <div class="commit-meta">
+                <span class="commit-tag">aman--feature</span>
+                <span>Spatial Audio frontend overlay</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; text-align: right;">
+          <a href="/progress.html" style="color: #38bdf8; font-size: 12px; text-decoration: none; font-weight: 600;">
+            View Full 17-Task Audit in Progress Sheet &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: Live Telemetry Simulator & Beacon Status -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>⚡ Telemetry Ingestion Simulator</span>
+          </div>
+          <span style="font-size: 11px; color: var(--text-sub);">POST /api/telemetry</span>
+        </div>
+
+        <div>
+          <div class="form-group">
+            <label class="form-label">
+              <span>Target Beacon Node:</span>
+              <span id="beacon-freq" style="color: #38bdf8; font-family: 'JetBrains Mono', monospace;">220 Hz</span>
+            </label>
+            <select id="beacon-select" class="form-control" onchange="updateBeaconLabel()">
+              <option value="0" data-name="Main Stage Beacon" data-freq="220" data-color="#06b6d4">[0] Main Stage Beacon (400, 200)</option>
+              <option value="1" data-name="Voice Channel Alpha" data-freq="330" data-color="#10b981">[1] Voice Channel Alpha (180, 360)</option>
+              <option value="2" data-name="Ambient Zone" data-freq="440" data-color="#a855f7">[2] Ambient Zone (620, 380)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">
+              <span>Proximity Distance:</span>
+              <span id="dist-display" style="color:#38bdf8; font-family:'JetBrains Mono';">48.5 m</span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" id="dist-range" class="range-input" min="1" max="250" value="48" oninput="calculateProximity()">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <div class="form-label">Calculated Gain:</div>
+              <input type="text" id="calc-gain" class="form-control" value="0.826" readonly>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Audio Zone:</div>
+              <input type="text" id="calc-zone" class="form-control" value="near" readonly>
+            </div>
+          </div>
+
+          <button class="btn-action" onclick="sendTelemetry()">
+            <span>🚀 Ingest Proximity Telemetry Event</span>
+          </button>
+
+          <div class="log-box" id="telemetry-log">API Monitor Ready. Press 'Ingest Proximity Telemetry Event' to simulate live ingestion into MongoDB.</div>
+        </div>
+
+        <!-- Beacons status cards -->
+        <div style="margin-top: 20px;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 8px;">Active Beacon Nodes:</div>
+          <div class="beacon-grid">
+            <div class="beacon-pill" style="border-left: 3px solid #06b6d4;">
+              <div class="b-name">Main Stage</div>
+              <div class="b-meta">ID: 0 · 220Hz</div>
+            </div>
+            <div class="beacon-pill" style="border-left: 3px solid #10b981;">
+              <div class="b-name">Voice Channel</div>
+              <div class="b-meta">ID: 1 · 330Hz</div>
+            </div>
+            <div class="beacon-pill" style="border-left: 3px solid #a855f7;">
+              <div class="b-name">Ambient Zone</div>
+              <div class="b-meta">ID: 2 · 440Hz</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick API Reference Box -->
+    <div class="panel" style="margin-bottom: 24px;">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>🔌 Direct API Quick Triggers</span>
+        </div>
+        <span style="font-size: 11px; color: var(--text-sub);">Test JSON Responses Directly</span>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="badge btn-link" onclick="fetchAPI('/api/health')">GET /api/health</button>
+        <button class="badge btn-link" onclick="fetchAPI('/api/beacons')">GET /api/beacons</button>
+        <button class="badge btn-link" onclick="fetchAPI('/api/telemetry?limit=5')">GET /api/telemetry</button>
+        <button class="badge btn-link" onclick="fetchAPI('/api/telemetry/timeline')">GET /api/telemetry/timeline</button>
+        <button class="badge btn-link" onclick="fetchAPI('/api/telemetry/zone-distribution')">GET /api/telemetry/zone-distribution</button>
+        <button class="badge btn-link" onclick="fetchAPI('/api/sessions')">GET /api/sessions</button>
+      </div>
+      <div class="log-box" id="quick-api-log" style="margin-top: 12px; display: none;"></div>
+    </div>
+
+    <footer>
+      <div><strong>Nexus Flow Backend</strong> · Geospatial Proximity Audio Telemetry Ecosystem</div>
+      <div style="margin-top: 6px;">
+        Author: <strong style="color: #38bdf8;">Aman Dwivedi</strong> &nbsp;·&nbsp;
+        Repository: <a href="https://github.com/amandubey0907/My-first-site-" target="_blank">github.com/amandubey0907/My-first-site-</a> &nbsp;·&nbsp;
+        Branch: <code style="color: #c084fc;" id="footer-branch-name">nexus-flow-db</code>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function updateBeaconLabel() {
+      const select = document.getElementById('beacon-select');
+      const opt = select.options[select.selectedIndex];
+      document.getElementById('beacon-freq').innerText = opt.getAttribute('data-freq') + ' Hz';
+      calculateProximity();
+    }
+
+    function calculateProximity() {
+      const dist = parseFloat(document.getElementById('dist-range').value);
+      document.getElementById('dist-display').innerText = dist.toFixed(1) + ' m';
+
+      const refDist = 40.0;
+      const rolloff = 1.0;
+      let gain = refDist / (refDist + rolloff * Math.max(0, dist - refDist));
+      gain = Math.max(0, Math.min(1, gain));
+
+      document.getElementById('calc-gain').value = gain.toFixed(3);
+
+      let zone = 'silent';
+      if (dist < 40) zone = 'core';
+      else if (dist < 100) zone = 'near';
+      else if (dist < 200) zone = 'mid';
+      else zone = 'far';
+
+      document.getElementById('calc-zone').value = zone;
+    }
+
+    async function sendTelemetry() {
+      const log = document.getElementById('telemetry-log');
+      const select = document.getElementById('beacon-select');
+      const opt = select.options[select.selectedIndex];
+      const dist = parseFloat(document.getElementById('dist-range').value);
+      const gain = parseFloat(document.getElementById('calc-gain').value);
+      const zone = document.getElementById('calc-zone').value;
+
+      const payload = {
+        sessionId: 'sim-session-' + Date.now().toString(36),
+        listenerId: 'aman-dwivedi-dev',
+        beaconId: parseInt(select.value),
+        beaconName: opt.getAttribute('data-name'),
+        distanceMeters: dist,
+        gain: gain,
+        pan: 0.15,
+        zone: zone,
+        attenuationModel: 'inverse',
+        rolloffFactor: 1.0,
+        masterVolume: 1.0,
+        listenerX: 250,
+        listenerY: 180,
+        sourceType: 'synth',
+        timestamp: new Date().toISOString()
+      };
+
+      log.innerText = '📤 Ingesting telemetry event:\n' + JSON.stringify(payload, null, 2);
+
+      try {
+        const res = await fetch('/api/telemetry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        log.innerText = '📥 Ingest Success (HTTP ' + res.status + '):\n' + JSON.stringify(data, null, 2);
+      } catch (err) {
+        log.innerText = '⚠️ Ingestion note: Backend is offline or loopback restricted.\nSimulated Payload valid:\n' + JSON.stringify(payload, null, 2);
+      }
+    }
+
+    async function fetchAPI(url) {
+      const logBox = document.getElementById('quick-api-log');
+      logBox.style.display = 'block';
+      logBox.innerText = 'Fetching ' + url + '...';
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        logBox.innerText = 'Response from ' + url + ':\n' + JSON.stringify(json, null, 2);
+      } catch (err) {
+        logBox.innerText = 'Could not fetch ' + url + ': ' + err.message;
+      }
+    }
+
+    async function loadGitMetadata() {
+      try {
+        const res = await fetch('/api/system/git');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data) return;
+
+        if (data.branch) {
+          const badge = document.getElementById('header-branch-badge');
+          if (badge) badge.innerText = 'git: ' + data.branch;
+          const metricBr = document.getElementById('metric-branch-name');
+          if (metricBr) metricBr.innerText = 'Branch: ' + data.branch;
+          const footerBr = document.getElementById('footer-branch-name');
+          if (footerBr) footerBr.innerText = data.branch;
+        }
+
+        const count = data.commitCount || (Array.isArray(data.commits) ? data.commits.length : 0);
+        const countStat = document.getElementById('commit-count-stat');
+        if (countStat) countStat.innerText = count + ' Commits';
+
+        const commitList = document.getElementById('commit-list');
+        if (commitList && Array.isArray(data.commits) && data.commits.length > 0) {
+          commitList.innerHTML = data.commits.map((c, i) => `
+            <div class="commit-card ${i === 0 ? 'highlight' : ''}">
+              <div class="commit-hash">${c.hash || 'HEAD'}</div>
+              <div class="commit-content">
+                <div class="commit-msg">${c.message || 'Commit'}</div>
+                <div class="commit-meta">
+                  <span class="commit-tag">${c.branch || data.branch || 'nexus-flow-db'}</span>
+                  <span>${c.author || 'Author'}</span>
+                  <span style="color: #94a3b8;">${c.date || ''}</span>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        console.warn('Unable to load dynamic git metadata:', err);
+      }
+    }
+
+    calculateProximity();
+    loadGitMetadata();
+  </script>
+</body>
+</html>

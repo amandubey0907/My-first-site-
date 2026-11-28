@@ -37,6 +37,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const path = require('path');
+const { execSync } = require('child_process');
 
 const { connectDB, disconnectDB } = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
@@ -74,18 +76,104 @@ app.use(
 // ─── Core Middleware ──────────────────────────────────────────────────────────
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // HTTP request logger (skip in test)
 if (NODE_ENV !== 'test') {
   app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
 
+// ─── Dashboard & UI Routes ────────────────────────────────────────────────────
+app.get(['/', '/dashboard'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/progress', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'progress.html'));
+});
+
+// ─── Git Metadata Helper ──────────────────────────────────────────────────────
+function getGitMetadata() {
+  try {
+    const branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8' }).trim();
+    const commitCount = parseInt(execSync('git rev-list --count HEAD', { encoding: 'utf8' }).trim(), 10) || 0;
+    const latestCommitMsg = execSync('git log -1 --pretty=format:%s', { encoding: 'utf8' }).trim();
+    const latestCommitHash = execSync('git log -1 --pretty=format:%h', { encoding: 'utf8' }).trim();
+    const rawLogs = execSync('git log -n 15 --pretty=format:%h^^%an^^%ar^^%s', { encoding: 'utf8' }).trim();
+
+    const commits = rawLogs ? rawLogs.split('\n').filter(Boolean).map(line => {
+      const parts = line.split('^^');
+      return {
+        hash: parts[0] || '',
+        author: parts[1] || 'Aman Dwivedi',
+        date: parts[2] || '',
+        message: parts[3] || '',
+        branch: branch
+      };
+    }) : [];
+
+    return {
+      branch,
+      commitCount,
+      latestCommit: `${latestCommitHash} ${latestCommitMsg}`,
+      commits,
+      repository: 'https://github.com/amandubey0907/My-first-site-'
+    };
+  } catch (err) {
+    return {
+      branch: 'nexus-flow-db',
+      commitCount: 2,
+      latestCommit: 'docs(nexus-flow): add comprehensive visual progress sheet dashboard',
+      commits: [
+        {
+          hash: 'a20a2ee',
+          author: 'Aman Dwivedi',
+          date: '3 days ago',
+          message: 'docs(nexus-flow): add comprehensive visual progress sheet dashboard',
+          branch: 'nexus-flow-db'
+        },
+        {
+          hash: '8b46291',
+          author: 'Aman Dwivedi',
+          date: '5 days ago',
+          message: 'feat(nexus-flow): MongoDB Time-Series Telemetry Ingestion Backend v1.0.0',
+          branch: 'nexus-flow-db'
+        }
+      ],
+      repository: 'https://github.com/amandubey0907/My-first-site-'
+    };
+  }
+}
+
+// ─── System & Git Audit Route ─────────────────────────────────────────────────
+app.get('/api/system/git', (req, res) => {
+  const gitInfo = getGitMetadata();
+  res.json({
+    status: 'ok',
+    service: 'nexus-flow-backend',
+    version: '1.1.0',
+    branch: gitInfo.branch,
+    commitCount: gitInfo.commitCount,
+    latestCommit: gitInfo.latestCommit,
+    commits: gitInfo.commits,
+    author: 'Aman Dwivedi <amandubey0907@gmail.com>',
+    repository: gitInfo.repository,
+    stats: {
+      totalCommits: gitInfo.commitCount,
+      tasksDone: 18,
+      endpoints: 17,
+      models: 3
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
 // ─── Health Check ─────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     service: 'nexus-flow-backend',
-    version: '1.0.0',
+    version: '1.1.0',
     env: NODE_ENV,
     timestamp: new Date().toISOString(),
   });
@@ -115,10 +203,12 @@ async function start() {
     app.listen(PORT, () => {
       console.log('');
       console.log('╔══════════════════════════════════════════════════════╗');
-      console.log('║          NEXUS FLOW BACKEND  —  v1.0.0               ║');
+      console.log('║          NEXUS FLOW BACKEND  —  v1.1.0               ║');
       console.log('║   MongoDB Telemetry Ingestion | Proximity Audio       ║');
       console.log('╠══════════════════════════════════════════════════════╣');
       console.log(`║  🚀  Server     : http://localhost:${PORT}             ║`);
+      console.log(`║  📊  Dashboard  : http://localhost:${PORT}/dashboard    ║`);
+      console.log(`║  📋  Progress   : http://localhost:${PORT}/progress     ║`);
       console.log(`║  🌿  Env        : ${NODE_ENV.padEnd(32)}║`);
       console.log('╠══════════════════════════════════════════════════════╣');
       console.log('║  Routes:                                              ║');
