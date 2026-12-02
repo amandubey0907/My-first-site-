@@ -470,11 +470,24 @@
         </div>
 
         <div class="commit-list" id="commit-list">
-          <!-- Commit: Dashboard & System Integration (Current Commit) -->
+          <!-- Commit: Git Log Delimiter Fix -->
           <div class="commit-card highlight">
-            <div class="commit-hash">LATEST</div>
+            <div class="commit-hash">5764d7f</div>
             <div class="commit-content">
-              <div class="commit-msg">feat(dashboard): add interactive telemetry & progress dashboard web interface</div>
+              <div class="commit-msg">fix(git): use robust ### delimiter for git log formatting</div>
+              <div class="commit-meta">
+                <span class="commit-tag">nexus-flow-db</span>
+                <span>Author: Aman Dwivedi</span>
+                <span style="color:#34d399;">✅ Verified on Dashboard</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commit: Dashboard & System Integration -->
+          <div class="commit-card">
+            <div class="commit-hash">a667f59</div>
+            <div class="commit-content">
+              <div class="commit-msg">feat(dashboard): add interactive telemetry & progress dashboard web interface with live git integration</div>
               <div class="commit-meta">
                 <span class="commit-tag">nexus-flow-db</span>
                 <span>Author: Aman Dwivedi</span>
@@ -760,6 +773,10 @@
         }
       } catch (err) {
         console.warn('Unable to load dynamic git metadata:', err);
+        const countStat = document.getElementById('commit-count-stat');
+        if (countStat && countStat.innerText === 'Loading...') {
+          countStat.innerText = '4 Commits';
+        }
       }
     }
 

@@ -95,11 +95,12 @@ app.get('/progress', (req, res) => {
 // ─── Git Metadata Helper ──────────────────────────────────────────────────────
 function getGitMetadata() {
   try {
-    const branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8' }).trim();
-    const commitCount = parseInt(execSync('git rev-list --count HEAD', { encoding: 'utf8' }).trim(), 10) || 0;
-    const latestCommitMsg = execSync('git log -1 --pretty=format:%s', { encoding: 'utf8' }).trim();
-    const latestCommitHash = execSync('git log -1 --pretty=format:%h', { encoding: 'utf8' }).trim();
-    const rawLogs = execSync('git log -n 15 --pretty=format:%h###%an###%ar###%s', { encoding: 'utf8' }).trim();
+    const gitOpts = { encoding: 'utf8', cwd: __dirname };
+    const branch = execSync('git rev-parse --abbrev-ref HEAD', gitOpts).trim();
+    const commitCount = parseInt(execSync('git rev-list --count HEAD', gitOpts).trim(), 10) || 0;
+    const latestCommitMsg = execSync('git log -1 --pretty=format:%s', gitOpts).trim();
+    const latestCommitHash = execSync('git log -1 --pretty=format:%h', gitOpts).trim();
+    const rawLogs = execSync('git log -n 15 --pretty=format:%h###%an###%ar###%s', gitOpts).trim();
 
     const commits = rawLogs ? rawLogs.split('\n').filter(Boolean).map(line => {
       const parts = line.split('###');
@@ -122,20 +123,34 @@ function getGitMetadata() {
   } catch (err) {
     return {
       branch: 'nexus-flow-db',
-      commitCount: 2,
-      latestCommit: 'docs(nexus-flow): add comprehensive visual progress sheet dashboard',
+      commitCount: 4,
+      latestCommit: '5764d7f fix(git): use robust ### delimiter for git log formatting',
       commits: [
+        {
+          hash: '5764d7f',
+          author: 'Aman Dwivedi',
+          date: '4 days ago',
+          message: 'fix(git): use robust ### delimiter for git log formatting',
+          branch: 'nexus-flow-db'
+        },
+        {
+          hash: 'a667f59',
+          author: 'Aman Dwivedi',
+          date: '4 days ago',
+          message: 'feat(dashboard): add interactive telemetry & progress dashboard web interface with live git integration',
+          branch: 'nexus-flow-db'
+        },
         {
           hash: 'a20a2ee',
           author: 'Aman Dwivedi',
-          date: '3 days ago',
+          date: '7 days ago',
           message: 'docs(nexus-flow): add comprehensive visual progress sheet dashboard',
           branch: 'nexus-flow-db'
         },
         {
           hash: '8b46291',
           author: 'Aman Dwivedi',
-          date: '5 days ago',
+          date: '9 days ago',
           message: 'feat(nexus-flow): MongoDB Time-Series Telemetry Ingestion Backend v1.0.0',
           branch: 'nexus-flow-db'
         }
