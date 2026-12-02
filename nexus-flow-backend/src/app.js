@@ -214,34 +214,33 @@ app.use(errorHandler);
 async function start() {
   try {
     await connectDB();
-
-    app.listen(PORT, () => {
-      console.log('');
-      console.log('╔══════════════════════════════════════════════════════╗');
-      console.log('║          NEXUS FLOW BACKEND  —  v1.1.0               ║');
-      console.log('║   MongoDB Telemetry Ingestion | Proximity Audio       ║');
-      console.log('╠══════════════════════════════════════════════════════╣');
-      console.log(`║  🚀  Server     : http://localhost:${PORT}             ║`);
-      console.log(`║  📊  Dashboard  : http://localhost:${PORT}/dashboard    ║`);
-      console.log(`║  📋  Progress   : http://localhost:${PORT}/progress     ║`);
-      console.log(`║  🌿  Env        : ${NODE_ENV.padEnd(32)}║`);
-      console.log('╠══════════════════════════════════════════════════════╣');
-      console.log('║  Routes:                                              ║');
-      console.log('║   POST  /api/telemetry          (ingest 1 event)      ║');
-      console.log('║   POST  /api/telemetry/batch    (bulk ingest)         ║');
-      console.log('║   GET   /api/telemetry          (query events)        ║');
-      console.log('║   GET   /api/telemetry/timeline (time chart)          ║');
-      console.log('║   POST  /api/sessions           (open session)        ║');
-      console.log('║   PATCH /api/sessions/:id/close (close session)       ║');
-      console.log('║   GET   /api/beacons            (list beacons)        ║');
-      console.log('║   GET   /api/health             (health check)        ║');
-      console.log('╚══════════════════════════════════════════════════════╝');
-      console.log('');
-    });
   } catch (err) {
-    console.error('[App] ❌ Failed to start server:', err.message);
-    process.exit(1);
+    console.warn('[App] ⚠️  MongoDB unavailable (' + err.message + '). Starting server without DB (dashboard & git routes active).');
   }
+
+  app.listen(PORT, () => {
+    console.log('');
+    console.log('╔══════════════════════════════════════════════════════╗');
+    console.log('║          NEXUS FLOW BACKEND  —  v1.1.0               ║');
+    console.log('║   MongoDB Telemetry Ingestion | Proximity Audio       ║');
+    console.log('╠══════════════════════════════════════════════════════╣');
+    console.log(`║  🚀  Server     : http://localhost:${PORT}             ║`);
+    console.log(`║  📊  Dashboard  : http://localhost:${PORT}/dashboard    ║`);
+    console.log(`║  📋  Progress   : http://localhost:${PORT}/progress     ║`);
+    console.log(`║  🌿  Env        : ${NODE_ENV.padEnd(32)}║`);
+    console.log('╠══════════════════════════════════════════════════════╣');
+    console.log('║  Routes:                                              ║');
+    console.log('║   POST  /api/telemetry          (ingest 1 event)      ║');
+    console.log('║   POST  /api/telemetry/batch    (bulk ingest)         ║');
+    console.log('║   GET   /api/telemetry          (query events)        ║');
+    console.log('║   GET   /api/telemetry/timeline (time chart)          ║');
+    console.log('║   POST  /api/sessions           (open session)        ║');
+    console.log('║   PATCH /api/sessions/:id/close (close session)       ║');
+    console.log('║   GET   /api/beacons            (list beacons)        ║');
+    console.log('║   GET   /api/health             (health check)        ║');
+    console.log('╚══════════════════════════════════════════════════════╝');
+    console.log('');
+  });
 }
 
 // ─── Graceful Shutdown ────────────────────────────────────────────────────────
